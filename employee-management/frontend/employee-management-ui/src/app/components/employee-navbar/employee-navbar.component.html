@@ -1,0 +1,43 @@
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top"
+     style="background: linear-gradient(135deg, #1e3a5f, #2d6a9f);">
+  <div class="container-fluid px-4">
+
+    <a class="navbar-brand d-flex align-items-center gap-2" routerLink="/employees">
+      <span style="font-size: 1.5rem;">👥</span>
+      <div>
+        <span class="fw-bold fs-5">EMS</span>
+        <span class="d-none d-md-inline text-white-50 ms-1 small">
+          Employee Management System
+        </span>
+      </div>
+    </a>
+
+    <!-- Collapses to hamburger icon on mobile screens -->
+    <button class="navbar-toggler" type="button"
+            data-bs-toggle="collapse" data-bs-target="#navbarContent">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarContent">
+      <ul class="navbar-nav ms-auto align-items-center gap-2">
+
+        <li class="nav-item">
+          <a class="nav-link px-3"
+             routerLink="/employees"
+             routerLinkActive="active"
+             [routerLinkActiveOptions]="{ exact: true }">
+            <i class="bi bi-people-fill me-1"></i> Employees
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="btn btn-light text-primary fw-semibold btn-sm px-3"
+             routerLink="/employees/add">
+            <i class="bi bi-plus-circle me-1"></i> Add Employee
+          </a>
+        </li>
+
+      </ul>
+    </div>
+  </div>
+</nav>

@@ -1,0 +1,248 @@
+<div class="py-3">
+
+  <!-- Alert message shown after create, update or delete actions -->
+  <div *ngIf="alertMessage"
+       class="alert alert-{{ alertType }} alert-dismissible fade show"
+       role="alert">
+    {{ alertMessage }}
+    <button type="button" class="btn-close" (click)="alertMessage = ''"></button>
+  </div>
+
+  <!-- Dashboard stat cards — only rendered after stats are loaded -->
+  <div class="row g-3 mb-4" *ngIf="stats">
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-total">
+        <div class="stat-number">{{ stats.totalEmployees }}</div>
+        <div class="stat-label">Total Employees</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-active">
+        <div class="stat-number">{{ stats.activeEmployees }}</div>
+        <div class="stat-label">Active</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-dept">
+        <div class="stat-number">{{ stats.engineeringCount }}</div>
+        <div class="stat-label">Engineering</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-inactive">
+        <div class="stat-number">{{ stats.inactiveEmployees }}</div>
+        <div class="stat-label">Inactive</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page title and Add button -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h4 class="mb-0 fw-bold text-dark">
+        <i class="bi bi-people-fill me-2 text-primary"></i>Employee Directory
+      </h4>
+      <small class="text-muted">
+        Showing {{ getRangeStart() }}–{{ getRangeEnd() }} of {{ totalElements }} records
+      </small>
+    </div>
+    <button class="btn btn-primary" (click)="onAdd()">
+      <i class="bi bi-plus-circle me-1"></i> Add Employee
+    </button>
+  </div>
+
+  <!-- Search bar and page size selector -->
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body py-2">
+      <div class="row g-2 align-items-center">
+
+        <div class="col-md-6">
+          <div class="input-group">
+            <span class="input-group-text bg-white border-end-0">
+              <i class="bi bi-search text-muted"></i>
+            </span>
+            <input
+              type="text"
+              class="form-control border-start-0"
+              placeholder="Search by name, ID, email, department..."
+              [(ngModel)]="searchTerm"
+              (input)="onSearchInput()"
+              (keyup.enter)="onSearch()"
+            />
+            <!-- Clear button visible only when search term is present -->
+            <button class="btn btn-outline-secondary"
+                    *ngIf="searchTerm" (click)="clearSearch()">
+              <i class="bi bi-x"></i>
+            </button>
+            <button class="btn btn-primary" (click)="onSearch()">Search</button>
+          </div>
+        </div>
+
+        <div class="col-auto ms-md-auto d-flex align-items-center gap-2">
+          <label class="text-muted small mb-0">Show</label>
+          <select class="form-select form-select-sm w-auto"
+                  (change)="changePageSize($event)">
+            <option value="5"  [selected]="pageSize === 5">5</option>
+            <option value="10" [selected]="pageSize === 10">10</option>
+            <option value="25" [selected]="pageSize === 25">25</option>
+          </select>
+          <label class="text-muted small mb-0">entries</label>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Employee table -->
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+
+      <!-- Loading spinner while API call is in progress -->
+      <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary mb-2"></div>
+        <p class="text-muted">Loading employees...</p>
+      </div>
+
+      <div *ngIf="!loading" class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead>
+            <tr class="table-light">
+              <!-- Clicking a column header triggers sort -->
+              <th class="sortable" (click)="onSort('id')">
+                ID {{ getSortIcon('id') }}
+              </th>
+              <th class="sortable" (click)="onSort('firstName')">
+                Name {{ getSortIcon('firstName') }}
+              </th>
+              <th>Email</th>
+              <th class="sortable" (click)="onSort('department')">
+                Department {{ getSortIcon('department') }}
+              </th>
+              <th>Position</th>
+              <th class="sortable" (click)="onSort('salary')">
+                Salary {{ getSortIcon('salary') }}
+              </th>
+              <th>Status</th>
+              <th>Join Date</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let emp of employees">
+              <td class="text-muted small">#{{ emp.id }}</td>
+
+              <td>
+                <!-- Avatar shows employee initials -->
+                <div class="d-flex align-items-center gap-2">
+                  <div class="avatar-circle">
+                    {{ emp.firstName.charAt(0) }}{{ emp.lastName.charAt(0) }}
+                  </div>
+                  <span class="fw-semibold">
+                    {{ emp.firstName }} {{ emp.lastName }}
+                  </span>
+                </div>
+              </td>
+
+              <td class="text-muted small">{{ emp.email }}</td>
+              <td>
+                <span class="badge rounded-pill dept-badge">
+                  {{ emp.department }}
+                </span>
+              </td>
+              <td class="small">{{ emp.position }}</td>
+              <td class="fw-semibold">
+                {{ emp.salary | currency:'INR':'symbol':'1.0-0' }}
+              </td>
+              <td>
+                <span [class]="getStatusBadgeClass(emp.status)">
+                  {{ emp.status || 'ACTIVE' }}
+                </span>
+              </td>
+              <td class="small text-muted">{{ emp.joinDate }}</td>
+
+              <td class="text-center">
+                <button class="btn btn-sm btn-outline-primary me-1"
+                        (click)="onEdit(emp.id!)" title="Edit">
+                  <i class="bi bi-pencil-fill"></i>
+                </button>
+
+                <!-- Delete button shows spinner while delete API call is in progress -->
+                <button class="btn btn-sm btn-outline-danger"
+                        (click)="onDelete(emp.id!, emp.firstName + ' ' + emp.lastName)"
+                        [disabled]="deletingId === emp.id"
+                        title="Delete">
+                  <span *ngIf="deletingId === emp.id"
+                        class="spinner-border spinner-border-sm"></span>
+                  <i *ngIf="deletingId !== emp.id"
+                     class="bi bi-trash-fill"></i>
+                </button>
+              </td>
+            </tr>
+
+            <!-- Empty state row when no employees are found -->
+            <tr *ngIf="employees.length === 0">
+              <td colspan="9" class="text-center py-5 text-muted">
+                <div style="font-size: 3rem;">👤</div>
+                <p class="mb-1 fw-semibold">No employees found</p>
+                <small *ngIf="searchTerm">
+                  No results for "{{ searchTerm }}".
+                  <a href="#"
+                     (click)="clearSearch(); $event.preventDefault()">
+                    Clear search
+                  </a>
+                </small>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Pagination footer — only shown when there is more than one page -->
+    <div class="card-footer bg-white border-top
+                d-flex flex-wrap justify-content-between
+                align-items-center gap-2 py-2"
+         *ngIf="!loading && totalPages > 1">
+
+      <small class="text-muted">
+        Page {{ currentPage + 1 }} of {{ totalPages }}
+      </small>
+
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item" [class.disabled]="currentPage === 0">
+            <button class="page-link" (click)="goToPage(0)" title="First">
+              «
+            </button>
+          </li>
+          <li class="page-item" [class.disabled]="currentPage === 0">
+            <button class="page-link" (click)="goToPage(currentPage - 1)">
+              ‹
+            </button>
+          </li>
+          <li class="page-item"
+              *ngFor="let page of getPageNumbers()"
+              [class.active]="page === currentPage">
+            <button class="page-link" (click)="goToPage(page)">
+              {{ page + 1 }}
+            </button>
+          </li>
+          <li class="page-item"
+              [class.disabled]="currentPage >= totalPages - 1">
+            <button class="page-link" (click)="goToPage(currentPage + 1)">
+              ›
+            </button>
+          </li>
+          <li class="page-item"
+              [class.disabled]="currentPage >= totalPages - 1">
+            <button class="page-link"
+                    (click)="goToPage(totalPages - 1)" title="Last">
+              »
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+</div>

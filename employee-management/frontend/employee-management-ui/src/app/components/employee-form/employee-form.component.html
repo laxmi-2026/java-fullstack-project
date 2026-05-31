@@ -1,0 +1,251 @@
+<div class="py-3">
+
+  <div class="mb-3">
+    <a routerLink="/employees" class="text-decoration-none text-muted small">
+      ← Back to Employee List
+    </a>
+  </div>
+
+  <h4 class="fw-bold mb-4">
+    <span *ngIf="!isEditMode">➕ Add New Employee</span>
+    <span *ngIf="isEditMode">✏️ Edit Employee #{{ employeeId }}</span>
+  </h4>
+
+  <!-- Loading spinner shown while fetching employee data in edit mode -->
+  <div *ngIf="loadingData" class="text-center py-5">
+    <div class="spinner-border text-primary mb-3"></div>
+    <p class="text-muted">Loading employee data...</p>
+  </div>
+
+  <!-- General backend error (e.g. 404, 409 conflict) -->
+  <div *ngIf="generalError && !loadingData" class="alert alert-danger mb-3">
+    {{ generalError }}
+  </div>
+
+  <div class="card border-0 shadow-sm" *ngIf="!loadingData">
+    <div class="card-header bg-white border-bottom py-3">
+      <h6 class="mb-0 fw-semibold text-muted">
+        Fill in the details below. Fields marked * are required.
+      </h6>
+    </div>
+
+    <div class="card-body p-4">
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+
+        <!-- ── Personal Information ── -->
+        <h6 class="section-title mb-3">👤 Personal Information</h6>
+        <div class="row g-3 mb-4">
+
+          <!-- First Name: only letters allowed -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">
+              First Name <span class="text-danger">*</span>
+            </label>
+            <input type="text" class="form-control"
+                   formControlName="firstName"
+                   placeholder="e.g. John"
+                   [class.is-invalid]="isInvalid('firstName')" />
+            <div class="invalid-feedback">{{ getError('firstName') }}</div>
+            <div class="form-text">Letters, spaces and hyphens only.</div>
+          </div>
+
+          <!-- Last Name: only letters allowed -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">
+              Last Name <span class="text-danger">*</span>
+            </label>
+            <input type="text" class="form-control"
+                   formControlName="lastName"
+                   placeholder="e.g. Doe"
+                   [class.is-invalid]="isInvalid('lastName')" />
+            <div class="invalid-feedback">{{ getError('lastName') }}</div>
+            <div class="form-text">Letters, spaces and hyphens only.</div>
+          </div>
+
+          <!-- Email -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">
+              Email Address <span class="text-danger">*</span>
+            </label>
+            <input type="email" class="form-control"
+                   formControlName="email"
+                   placeholder="e.g. john.doe@company.com"
+                   [class.is-invalid]="isInvalid('email')" />
+            <div class="invalid-feedback">{{ getError('email') }}</div>
+          </div>
+
+          <!-- Phone: dial code auto-filled from country selection -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Phone Number</label>
+            <div class="input-group">
+              <!-- Dial code prefix — auto-set when country is selected -->
+              <span class="input-group-text dial-code">
+                {{ selectedDialCode || '🌐' }}
+              </span>
+              <input type="tel" class="form-control"
+                     formControlName="phone"
+                     placeholder="digits only (without country code)"
+                     [class.is-invalid]="isInvalid('phone')" />
+              <div class="invalid-feedback">{{ getError('phone') }}</div>
+            </div>
+            <div class="form-text">
+              Select country first to get dial code. Enter digits only.
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ── Job Details ── -->
+        <h6 class="section-title mb-3">💼 Job Details</h6>
+        <div class="row g-3 mb-4">
+
+          <!-- Department -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">
+              Department <span class="text-danger">*</span>
+            </label>
+            <select class="form-select"
+                    formControlName="department"
+                    [class.is-invalid]="isInvalid('department')"
+                    (change)="onDepartmentChange($any($event.target).value)">
+              <option value="">-- Select Department --</option>
+              <option *ngFor="let dept of departments" [value]="dept">
+                {{ dept }}
+              </option>
+            </select>
+            <div class="invalid-feedback">{{ getError('department') }}</div>
+          </div>
+
+          <!-- Position: filtered by selected department -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">
+              Position <span class="text-danger">*</span>
+            </label>
+            <select class="form-select"
+                    formControlName="position"
+                    [class.is-invalid]="isInvalid('position')"
+                    [attr.disabled]="availablePositions.length === 0 ? true : null">
+              <option value="">
+                {{ availablePositions.length === 0 ? '-- Select Department First --' : '-- Select Position --' }}
+              </option>
+              <option *ngFor="let pos of availablePositions" [value]="pos">
+                {{ pos }}
+              </option>
+            </select>
+            <div class="invalid-feedback">{{ getError('position') }}</div>
+          </div>
+
+          <!-- Salary -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">
+              Salary <span class="text-danger">*</span>
+            </label>
+            <div class="input-group">
+              <span class="input-group-text">₹</span>
+              <input type="number" class="form-control"
+                     formControlName="salary"
+                     placeholder="e.g. 50000"
+                     [class.is-invalid]="isInvalid('salary')" />
+              <div class="invalid-feedback">{{ getError('salary') }}</div>
+            </div>
+          </div>
+
+          <!-- Join Date: day / month / year separate dropdowns -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Join Date</label>
+            <div class="row g-2">
+              <!-- Day -->
+              <div class="col-4">
+                <select class="form-select" formControlName="joinDay">
+                  <option value="">Day</option>
+                  <option *ngFor="let d of days" [value]="d">{{ d }}</option>
+                </select>
+              </div>
+              <!-- Month -->
+              <div class="col-4">
+                <select class="form-select" formControlName="joinMonth">
+                  <option value="">Month</option>
+                  <option *ngFor="let m of months" [value]="m.value">
+                    {{ m.label }}
+                  </option>
+                </select>
+              </div>
+              <!-- Year -->
+              <div class="col-4">
+                <select class="form-select" formControlName="joinYear">
+                  <option value="">Year</option>
+                  <option *ngFor="let y of years" [value]="y">{{ y }}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status — only shown in edit mode -->
+          <div class="col-md-6" *ngIf="isEditMode">
+            <label class="form-label fw-semibold">Status</label>
+            <select class="form-select" formControlName="status">
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
+          </div>
+
+        </div>
+
+        <!-- ── Location ── -->
+        <h6 class="section-title mb-3">📍 Location</h6>
+        <div class="row g-3 mb-4">
+
+          <!-- Country: selecting this auto-loads cities and dial code -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Country</label>
+            <select class="form-select"
+                    formControlName="country"
+                    (change)="onCountryChange($any($event.target).value)">
+              <option value="">-- Select Country --</option>
+              <option *ngFor="let c of countries" [value]="c.name">
+                {{ c.name }} ({{ c.dialCode }})
+              </option>
+            </select>
+          </div>
+
+          <!-- City: filtered by selected country -->
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">City</label>
+            <select class="form-select"
+                    formControlName="city"
+                    [attr.disabled]="availableCities.length === 0 ? true : null">
+              <option value="">
+                {{ availableCities.length === 0 ? '-- Select Country First --' : '-- Select City --' }}
+              </option>
+              <option *ngFor="let city of availableCities" [value]="city">
+                {{ city }}
+              </option>
+            </select>
+          </div>
+
+        </div>
+
+        <!-- ── Buttons ── -->
+        <div class="d-flex gap-3 pt-2 border-top">
+          <button type="submit" class="btn btn-primary px-4"
+                  [disabled]="submitting">
+            <span *ngIf="submitting"
+                  class="spinner-border spinner-border-sm me-2"></span>
+            <span *ngIf="!submitting && !isEditMode">💾 Save Employee</span>
+            <span *ngIf="!submitting && isEditMode">✅ Update Employee</span>
+            <span *ngIf="submitting">Saving...</span>
+          </button>
+
+          <button type="button"
+                  class="btn btn-outline-secondary px-4"
+                  (click)="onCancel()"
+                  [disabled]="submitting">
+            Cancel
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,15 @@
+/* Global styles for the entire application */
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background-color: #f4f6fb;
+  color: #212529;
+}
+
+.card { border-radius: 12px; }
+.card-header { border-radius: 12px 12px 0 0 !important; }
+.btn { border-radius: 8px; font-weight: 500; }
+.btn-sm { border-radius: 6px; }
+.form-control, .form-select { border-radius: 8px; }
